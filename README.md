@@ -16,4 +16,4 @@ People are cut out of their room in the browser with [MediaPipe](https://ai.goog
     npx wrangler login
     npx wrangler deploy
 
-Then put the address it prints into `STORAGE_FOR_GITHUB` at the top of `docs/app.js` and push.
+If the address changes, update `STORAGE_FOR_GITHUB` in `docs/app.js` and `connect-src` in `docs/index.html`.

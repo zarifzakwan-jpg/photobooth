@@ -1,6 +1,6 @@
 // Where the photos are kept until the friend finishes. GitHub Pages can't store anything, so the page
-// on github.io needs the address of the deployed worker here, e.g. "https://jauhbooth.<name>.workers.dev".
-const STORAGE_FOR_GITHUB = "";
+// on github.io sends them to the deployed Cloudflare Worker.
+const STORAGE_FOR_GITHUB = "https://jauhbooth.zarif-zakwan.workers.dev";
 const STORAGE = location.hostname.endsWith("github.io") ? STORAGE_FOR_GITHUB : location.origin;
 
 const SHOTS = 6;
