@@ -1,0 +1,7 @@
+/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'none'
+/vendor/*
+  Cache-Control: public, max-age=604800

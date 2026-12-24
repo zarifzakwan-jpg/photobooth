@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src 'self' blob:; connect-src 'self' https://*.workers.dev; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jauh Booth</title>
+<meta name="description" content="A photobooth for two people in different places. You end up side by side in the same strip.">
+<meta property="og:title" content="Your side of the photo strip is empty">
+<meta property="og:description" content="Open the link, take six photos, and the strip is done.">
+<meta name="theme-color" content="#2358c8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Onest:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><a class="logo" href="./">Jauh Booth</a></header>
+
+<main>
+  <!-- Home -->
+  <section id="home" class="view split" hidden>
+    <div class="copy">
+      <h1>One photobooth, two places.</h1>
+      <p class="lead">Take your photos, then send a link to your friend. They take theirs, and you end up side by side in the same picture.</p>
+      <button class="btn main" id="start">Take my photos</button>
+      <p class="fine">No app or account needed. Photos are deleted after 7 days.</p>
+    </div>
+    <div class="demo" id="demo" role="img" aria-label="Example print: two people side by side in six black and white photos"></div>
+  </section>
+
+  <!-- Friend opens the link -->
+  <section id="invite" class="view split" hidden>
+    <div class="copy">
+      <h1 id="invite-title"></h1>
+      <p class="lead">You'll see yourself next to them while you pose. Six photos and the strip is done.</p>
+      <button class="btn main" id="join">Take my side</button>
+      <p class="fine">Anyone with the link can see the strip. Photos are deleted after 7 days.</p>
+    </div>
+    <canvas class="strip" id="invite-strip" role="img" aria-label="The strip so far, with the right side empty"></canvas>
+  </section>
+
+  <!-- Camera -->
+  <section id="booth" class="view booth" hidden>
+    <p class="hint" id="hint" aria-live="polite"></p>
+    <div class="stage" id="stage">
+      <canvas id="live" width="720" height="680" role="img" aria-label="Live view of you and your friend's side"></canvas>
+      <video id="video" playsinline muted autoplay></video>
+      <div class="count" id="count" aria-live="assertive"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <ol class="film" id="film"></ol>
+    <div class="controls">
+      <fieldset class="seg" id="timer">
+        <legend>Timer</legend>
+        <label><input type="radio" name="timer" value="3" checked><span>3s</span></label>
+        <label><input type="radio" name="timer" value="5"><span>5s</span></label>
+        <label><input type="radio" name="timer" value="10"><span>10s</span></label>
+      </fieldset>
+      <button class="shutter" id="shoot" aria-label="Start taking photos" disabled></button>
+      <button class="btn plain" id="pick">Use saved photos</button>
+      <input type="file" id="files" accept="image/*" multiple hidden>
+    </div>
+    <label class="check"><input type="checkbox" id="cutout" checked> Hide my room and use the shared backdrop</label>
+    <p class="error" id="booth-error" role="alert"></p>
+  </section>
+
+  <!-- Check photos -->
+  <section id="review" class="view split" hidden>
+    <div class="copy">
+      <h1 id="review-title"></h1>
+      <div class="field">
+        <span class="label" id="retake-label">Tap a photo to retake it</span>
+        <div class="retakes" id="retakes" role="group" aria-labelledby="retake-label"></div>
+      </div>
+      <label class="field">
+        <span class="label">Your name on the strip (optional)</span>
+        <input type="text" id="name" maxlength="18" autocomplete="given-name">
+      </label>
+      <div id="style-fields">
+        <fieldset class="field swatches" id="paper"><legend class="label">Paper</legend></fieldset>
+        <fieldset class="field seg" id="filmstock"><legend class="label">Film</legend></fieldset>
+      </div>
+      <button class="btn main" id="send"></button>
+      <p class="error" id="send-error" role="alert"></p>
+    </div>
+    <canvas class="strip" id="review-strip" role="img" aria-label="Preview of your strip"></canvas>
+  </section>
+
+  <!-- Link for the friend -->
+  <section id="share" class="view split" hidden>
+    <div class="copy">
+      <h1>Now send this to your friend.</h1>
+      <div class="linkbox"><input type="text" id="link" readonly aria-label="Link for your friend"><button class="btn small" data-copy>Copy link</button></div>
+      <div class="row">
+        <a class="btn main" id="whatsapp" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn plain" id="share-native" hidden>More apps</button>
+      </div>
+      <p class="waiting" id="waiting" role="status"><span class="dot"></span>Waiting for your friend. The strip will show up here when they finish.</p>
+      <p class="fine">You can close this page and open the same link later. It works for 7 days.</p>
+      <button class="textlink" data-delete>Delete my photos now</button>
+    </div>
+    <canvas class="strip" id="share-strip" role="img" aria-label="Your strip with the right side empty"></canvas>
+  </section>
+
+  <!-- Finished -->
+  <section id="result" class="view split" hidden>
+    <div class="copy">
+      <h1>Your strip is ready.</h1>
+      <button class="btn main" id="save">Save to gallery</button>
+      <p class="fine" id="save-note"></p>
+      <div class="qrrow">
+        <div class="qr" id="qr"></div>
+        <div>
+          <p class="qrtext">Scan to open the strip on another phone and save it there.</p>
+          <button class="btn small" data-copy>Copy link</button>
+        </div>
+      </div>
+      <p class="fine" id="expiry"></p>
+      <p><a class="textlink" href="./">Make another strip</a></p>
+      <button class="textlink" data-delete id="result-delete" hidden>Delete these photos now</button>
+    </div>
+    <img class="strip" id="result-strip" alt="The finished photo strip">
+  </section>
+
+  <!-- Loading, expired, offline -->
+  <section id="notice" class="view notice" hidden>
+    <h1 id="notice-title"></h1>
+    <p class="lead" id="notice-text"></p>
+    <a class="btn main" id="notice-action" href="./"></a>
+  </section>
+</main>
+
+<dialog id="confirm">
+  <p>Delete these photos? The link will stop working for both of you, and this can't be undone.</p>
+  <div class="row"><button class="btn danger" id="confirm-yes">Delete photos</button><button class="btn plain dark" id="confirm-no">Keep them</button></div>
+</dialog>
+
+<script src="qrcode.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>
