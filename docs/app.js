@@ -95,9 +95,11 @@ function loadSegmenter() {
 }
 
 // White where the person is, see-through elsewhere. Fades at the inner edge so an arm never ends in a hard line.
+// Returns null when nobody is found, so the photo keeps the room instead of coming out empty.
 function maskOf(tile, side) {
   small.getContext("2d", { willReadFrequently: true }).drawImage(tile, 0, 0, MASK.w, MASK.h);
   const mask = makeCanvas(MASK.w, MASK.h);
+  let covered = 0;
   segmenter.segmentForVideo(small, performance.now(), (result) => {
     const sure = result.confidenceMasks[0].getAsFloat32Array();
     const picture = new ImageData(MASK.w, MASK.h);
@@ -105,12 +107,13 @@ function maskOf(tile, side) {
       const x = i % MASK.w;
       const inner = Math.min(1, (side === "a" ? MASK.w - 1 - x : x) / 24);
       const t = Math.min(1, Math.max(0, (sure[i] - 0.35) / 0.4));
+      if (t > 0.5) covered++;
       picture.data.fill(255, i * 4, i * 4 + 3);
       picture.data[i * 4 + 3] = 255 * t * t * (3 - 2 * t) * inner;
     }
     mask.getContext("2d").putImageData(picture, 0, 0);
   });
-  return mask;
+  return covered > MASK.w * MASK.h * 0.05 ? mask : null;
 }
 
 // Crops the middle of a picture to one tile.
@@ -137,8 +140,8 @@ function cutOut(tile, mask) {
 // JPEG has no transparency, and this way the room behind them never leaves the phone.
 function photoOf(source, width, height, mirror) {
   const tile = tileOf(source, width, height, mirror);
-  if (!wantsCutout()) return tile.toDataURL("image/jpeg", 0.88);
-  const mask = maskOf(tile, state.side);
+  const mask = wantsCutout() ? maskOf(tile, state.side) : null;
+  if (!mask) return tile.toDataURL("image/jpeg", 0.88);
   const both = makeCanvas(TILE.w, TILE.h * 2);
   const ctx = both.getContext("2d");
   ctx.fillStyle = "#dddcd8";
@@ -356,8 +359,8 @@ function live() {
   const video = $("video");
   if (video.videoWidth) {
     const tile = tileOf(video, video.videoWidth, video.videoHeight, true);
-    const cut = Boolean(wantsCutout());
-    drawFrame($("live").getContext("2d"), ...pair({ picture: cut ? cutOut(tile, maskOf(tile, state.side)) : tile, cut }));
+    const mask = wantsCutout() ? maskOf(tile, state.side) : null;
+    drawFrame($("live").getContext("2d"), ...pair({ picture: mask ? cutOut(tile, mask) : tile, cut: Boolean(mask) }));
   }
   requestAnimationFrame(live);
 }
